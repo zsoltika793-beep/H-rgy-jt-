@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="hu" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HitelesHír" />
+  <title>HitelesHír – Ellenőrzött Nemzetközi Hírek Magyarul</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif']
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Finom görgetősáv és átmenetek */
+    html {
+      scroll-behavior: smooth;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- Felső navigációs fejléc -->
+  <header class="sticky top-0 z-40 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Logó és márkanév -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center shadow-sm">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight leading-none flex items-center gap-1.5">
+              HitelesHír
+              <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                HU
+              </span>
+            </h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-tight mt-0.5">Csak ellenőrzött források</p>
+          </div>
+        </div>
+
+        <!-- Jobb oldali műveletgombok -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Hírek frissítése gomb -->
+          <button id="refreshBtn" title="Hírek frissítése (RSS/API szimuláció)"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 active:scale-95 text-white transition shadow-sm">
+            <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span class="hidden md:inline">Frissítés</span>
+          </button>
+
+          <!-- Mentett hírek / Könyvjelzők gomb -->
+          <button id="savedToggleBtn" title="Mentett hírek"
+            class="relative inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+            </svg>
+            <span class="hidden sm:inline">Mentett</span>
+            <span id="savedCountBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <!-- Információs gomb -->
+          <button id="infoBtn" title="Hogyan működik a hitelességi szűrő?"
+            class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </button>
+
+          <!-- Sötét / Világos mód váltó -->
+          <button id="themeToggleBtn" title="Téma váltása"
+            class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+            <!-- Nap ikon (sötét módban látszik) -->
+            <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <!-- Hold ikon (világos módban látszik) -->
+            <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Élő időjárás sáv (Budapest + világvárosok) -->
+  <section class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5">
+      <div class="flex items-center gap-3 overflow-x-auto no-scrollbar text-xs">
+        <div class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-semibold shrink-0 pr-2 border-r border-slate-200 dark:border-slate-700">
+          <svg class="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+          </svg>
+          <span>Weather.com:</span>
+        </div>
+        <div id="weatherTicker" class="flex items-center gap-4 shrink-0">
+          <!-- JS tölti fel -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fő tartalom -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Állapotsor és kereső / szűrők -->
+    <section class="space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <p id="currentDateText" class="text-xs font-medium text-slate-500 dark:text-slate-400"></p>
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Nemzetközi és hazai hírek, magyarul</h2>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-xl w-fit">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span id="lastUpdatedText">Utolsó frissítés: 2026. dec. 26., 08:14</span>
+        </div>
+      </div>
+
+      <!-- Kereső + Régiószűrő -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input id="searchInput" type="search" placeholder="Keresés cím, forrás (pl. Reuters, BBC) vagy kulcsszó alapján..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60 transition" />
+        </div>
+
+        <select id="regionSelect" aria-label="Régió szűrő"
+          class="sm:w-52 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/60 transition cursor-pointer">
+          <option value="all">Minden régió</option>
+          <option value="Európa">Európa</option>
+          <option value="Észak-Amerika">Észak-Amerika</option>
+          <option value="Ázsia">Ázsia</option>
+          <option value="Globális">Globális</option>
+        </select>
+      </div>
+
+      <!-- Kategóriaválasztó fülek -->
+      <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+        <!-- JS tölti fel -->
+      </div>
+    </section>
+
+    <!-- Aktív nézet jelző (ha a Mentett hírek nézet aktív) -->
+    <div id="savedBanner" class="hidden items-center justify-between gap-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-sm">
+      <div class="flex items-center gap-2 font-medium">
+        <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+        </svg>
+        <span>A könyvjelzővel mentett híreidet látod.</span>
+      </div>
+      <button id="exitSavedBtn" class="text-xs font-semibold underline hover:no-underline shrink-0">Összes hír mutatása</button>
+    </div>
+
+    <!-- Hírkártya rács -->
+    <section id="newsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- JS tölti fel -->
+    </section>
+
+    <!-- Üres találat állapot -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
+      <svg class="w-10 h-10 mx-auto text-slate-400 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
+      </svg>
+      <h3 class="text-base font-bold mb-1">Nincs találat a szűrési feltételekre</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Próbálj más kulcsszót, régiót vagy kategóriát választani.</p>
+      <button id="resetFiltersBtn" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+        Szűrők törlése
+      </button>
+    </div>
+  </main>
+
+  <!-- Lábléc -->
+  <footer class="mt-12 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <p>© 2026 <strong class="text-slate-700 dark:text-slate-200">HitelesHír</strong> – Ellenőrzött forrásokra épülő hírgyűjtő prototípus (demó adatbázis).</p>
+      <div class="flex items-center gap-4">
+        <button id="footerInfoBtn" class="hover:text-blue-600 dark:hover:text-blue-400 font-medium transition">Hitelességi szűrő & API útmutató</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cikk részletek modal -->
+  <div id="articleModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl animate-fade-in">
+      <!-- Bezárás gomb -->
+      <button id="closeArticleModal" aria-label="Bezárás"
+        class="sticky top-3 float-right mr-3 z-10 p-2 rounded-full bg-white/90 dark:bg-slate-800/90 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 shadow transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+      <div id="articleModalContent" class="p-6 sm:p-7 space-y-5">
+        <!-- JS tölti fel -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Információs modal: Hogyan működik a hitelességi szűrő? -->
+  <div id="infoModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+    <div class="relative w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl animate-fade-in p-6 sm:p-7 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold">Hogyan működik a hitelességi szűrő?</h3>
+        </div>
+        <button id="closeInfoModal" aria-label="Bezárás"
+          class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        A <strong>HitelesHír</strong> kizárólag előre engedélyezett (whitelist) nemzetközi hírügynökségektől és tudományos/szakmai forrásoktól származó cikkeket jelenít meg. Az álhírek kiszűrése miatt nem engedélyez ismeretlen blogokat vagy névtelen közösségi média posztokat.
+      </p>
+
+      <div class="bg-slate-50 dark:bg-slate-800/60 rounded-xl p-4 border border-slate-200 dark:border-slate-700/80 space-y-2">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Engedélyezett mintaforrások</h4>
+        <div class="flex flex-wrap gap-1.5 text-xs font-medium">
+          <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Reuters</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">BBC News</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Associated Press</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">The Guardian</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Deutsche Welle</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Nature News</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">ESPN</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">Weather.com</span>
+        </div>
+      </div>
+
+      <div class="space-y-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        <h4 class="font-bold text-slate-900 dark:text-slate-100">Hogyan teheted teljesen élővé?</h4>
+        <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+          <li><strong>Hírforrások (RSS / API):</strong> Csatlakoztasd a fenti lapok hivatalos RSS-csatornáit (pl. egy egyszerű Node.js/Cloudflare Worker proxyval) vagy használj <em>NewsAPI / GNews</em> kulcsot.</li>
+          <li><strong>Automatikus fordítás:</strong> A beérkező angol/német címeket és bekezdéseket küldd át a <em>Gemini API</em> vagy a <em>Google Translate API</em> végpontjára, és kérd vissza strukturált magyar JSON formátumban.</li>
+          <li><strong>Mobilra telepítés (PWA):</strong> Nyisd meg telefonon böngészőben, majd válaszd a <em>„Hozzáadás a főképernyőhöz”</em> opciót, és ikonként, teljes képernyőn fog indulni.</li>
+        </ul>
+      </div>
+
+      <div class="pt-2 flex justify-end">
+        <button id="okInfoModal" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+          Rendben, értem
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast értesítés -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-lg flex items-center gap-2 animate-fade-in">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <script>
+    // Kategóriák és színeik
+    const CATEGORIES = [
+      { id: 'all', label: 'Összes', badgeClass: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200' },
+      { id: 'Politika', label: 'Politika', badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300 border border-rose-200 dark:border-rose-800' },
+      { id: 'Gazdaság', label: 'Gazdaság', badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 border border-amber-200 dark:border-amber-800' },
+      { id: 'Tudomány', label: 'Tudomány', badgeClass: 'bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-300 border border-violet-200 dark:border-violet-800' },
+      { id: 'Sport', label: 'Sport', badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800' },
+      { id: 'Időjárás', label: 'Időjárás', badgeClass: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300 border border-sky-200 dark:border-sky-800' },
+    ];
+
+    // Időjárás widget adatok (2026. december)
+    const WEATHER_CITIES = [
+      { city: 'Budapest', temp: '2°C', cond: 'Párás, felhős', icon: '☁️' },
+      { city: 'London', temp: '6°C', cond: 'Gyenge eső', icon: '🌧️' },
+      { city: 'New York', temp: '-1°C', cond: 'Derült', icon: '☀️' },
+      { city: 'Tokió', temp: '9°C', cond: 'Részben felhős', icon: '⛅' },
+      { city: 'Berlin', temp: '1°C', cond: 'Hószállingózás', icon: '🌨️' },
+      { city: 'Zürich', temp: '-2°C', cond: 'Napos, hideg', icon: '🌤️' },
+    ];
+
+    // Valósághű, hiteles forrású mintahírek (2026. december)
+    const INITIAL_NEWS = [
+      {
+        id: 'n1',
+        title: 'Európai vezetők új, közös energiatárolási megállapodást írtak alá a téli csúcsok kezelésére',
+        summary: 'Az uniós tagállamok megállapodtak a határokon átnyúló akkumulátor- és hidrogéntároló kapacitások bővítéséről 2027 végétől.',
+        fullText: 'Brüsszelben az Európai Tanács rendkívüli munkaülésén 27 tagállam képviselője támogatta azt az új infrastruktúra-csomagot, amelynek célja a megújuló energiaforrások téli ingadozásának kiegyenlítése. A Reuters információi szerint a közös alap első szakaszában 14 milliárd eurót fordítanak regionális energiatároló központok összekapcsolására, különös tekintettel Közép- és Kelet-Európára. A szakértők szerint a lépés jelentősen csökkentheti a téli nagykereskedelmi áramár-ingadozásokat.',
+        category: 'Politika',
+        region: 'Európa',
+        source: 'Reuters',
+        sourceCountry: 'Egyesült Királyság / Nemzetközi',
+        originalLang: 'Angol',
+        publishedAt: '2026. dec. 26. • 06:50',
+        url: 'https://www.reuters.com'
+      },
+      {
+        id: 'n2',
+        title: 'A globális chipkereslet 2026 negyedik negyedévében is rekordot döntött az AI-szerverek miatt',
+        summary: 'Az iparági adatok szerint az ázsiai és európai félvezetőgyártók kapacitása szinte teljes mértékben lekötött 2027 közepéig.',
+        fullText: 'Az év végi ellátási lánc jelentések alapján az adatközponti és energiahatékony mobilprocesszorok iránti kereslet felülmúlta az elemzői várakozásokat. A BBC News gazdasági elemzése rámutat, hogy a gyártók egyre nagyobb hangsúlyt fektetnek az európai és amerikai másodlagos üzemek felépítésére a geopolitikai kockázatok mérséklése érdekében. A befektetők óvatos optimizmussal várják a januári negyedéves gyorsjelentéseket.',
+        category: 'Gazdaság',
+        region: 'Ázsia',
+        source: 'BBC News',
+        sourceCountry: 'Egyesült Királyság',
+        originalLang: 'Angol',
+        publishedAt: '2026. dec. 26. • 06:15',
+        url: 'https://www.bbc.com/news/business'
+      },
+      {
+        id: 'n3',
+        title: 'Új generációs szilárdtest-akkumulátort teszteltek sikeresen extrém téli körülmények között',
+        summary: 'A kutatók szerint a cellák mínusz 25 Celsius-fokban is megőrizték kapacitásuk több mint 92 százalékát.',
+        fullText: 'A Nature News beszámolója szerint egy nemzetközi kutatócsoport áttörést ért el az elektrolit-réteg stabilizálásában, ami eddig a szilárdtest-akkumulátorok egyik legnagyobb akadálya volt alacsony hőmérsékleten. A laboratóriumi és valós körülmények között végzett tesztek azt mutatták, hogy a gyorstöltési idő sem nőtt meg drasztikusan hidegben. A technológia kereskedelmi bevezetése a következő három-négy évben várható az elektromos járművekben.',
+        category: 'Tudomány',
+        region: 'Globális',
+        source: 'Nature News',
+        sourceCountry: 'Egyesült Királyság',
+        originalLang: 'Angol',
+        publishedAt: '2026. dec. 25. • 21:40',
+        url: 'https://www.nature.com/news'
+      },
+      {
+        id: 'n4',
+        title: 'Premier League: Fordulatos karácsonyi játéknap – a listavezető idegenben őrizte meg előnyét',
+        summary: 'A hajrában szerzett győztes góllal zárult a Boxing Day rangadója, miközben a riválisok döntetlennel zártak.',
+        fullText: 'Az ESPN összefoglalója szerint rendkívül intenzív ritmusban zajlott a hagyományos év végi angol bajnoki forduló. A vezető csapat az utolsó tíz percben fordította meg a mérkőzést egy jól eltalált szabadrúgás után, így hárompontos előnnyel várhatja a szilveszteri fordulót. A szakkommentátorok kiemelték a csapatkapitány kiemelkedő mezőnymunkáját és a fiatal cserejátékosok magabiztos belépését.',
+        category: 'Sport',
+        region: 'Európa',
+        source: 'ESPN',
+        sourceCountry: 'Egyesült Államok',
+        originalLang: 'Angol',
+        publishedAt: '2026. dec. 25. • 20:10',
+        url: 'https://www.espn.com'
+      },
+      {
+        id: 'n5',
+        title: 'Közép-Európa felett nyugodt, de párás téli időjárás várható az év utolsó napjaiban',
+        summary: 'Az Alpokban friss havazás érkezik, a Kárpát-medencében viszont többnyire száraz, reggelente fagyos idő valószínű.',
+        fullText: 'A Weather.com hosszú távú modellfutásai alapján egy nyugat felől közeledő gyenge magasnyomású légköri képződmény határozza meg a térség időjárását az év végéig. A hegyvidéki területeken ideálisak maradnak a síelési feltételek, míg az alacsonyabban fekvő városokban – köztük Budapesten és Bécsben – a tartósabb ködfoltok és a gyenge légmozgás miatt romolhat a levegőminőség.',
+        category: 'Időjárás',
+        region: 'Európa',
+        source: 'Weather.com',
+        sourceCountry: 'Egyesült Államok / Globális',
+        originalLang: 'Angol',
+        publishedAt: '2026. dec. 26. • 05:30',
+        url: 'https://weather.com'
+      },
+      {
+        id: 'n6',
+        title: 'Kereskedelmi tárgyalások indulnak újra az Egyesült Államok és az EU között a zöld technológiákról',
+        summary: 'A felek célja a kettős vámterhek csökkentése a napenergia- és szélenergia-ipari berendezések piacán.',
+        fullText: 'Az Associated Press washingtoni tudósítása szerint január elején újra összeül a transzatlanti kereskedelmi és technológiai tanács. A diplomáciai források megerősítették, hogy mindkét oldal érdekelt egy olyan keretmegállapodásban, amely felgyorsítja a tiszta technológiák kölcsönös szabványosítását és csökkenti a bürokratikus akadályokat a kis- és középvállalkozások számára.',
+        category: 'Politika',
+        region: 'Észak-Amerika',
+        source: 'Associated Press',
+        sourceCountry: 'Egyesült Államok',
+        originalLang: 'Angol',
+        publishedAt: '2026. dec. 25. • 18:25',
+        url: 'https://apnews.com'
+      },
+      {
+        id: 'n7',
+        title: 'Rekordév a vasúti teherfuvarozásban Németország és Kelet-Európa között',
+        summary: 'Az intermodális logisztikai beruházásoknak köszönhetően 11 százalékkal nőtt a vasúton szállított áruk mennyisége.',
+        fullText: 'A Deutsche Welle gazdasági riportja alapján a közúti fuvarozási költségek és a karbonkvóták emelkedése egyre több vállalatot ösztönzött arra, hogy áttérjen a vasúti szállításra. A digitális forgalomirányítási rendszerek bevezetésével sikerült csökkenteni a határátkelési várakozási időket, ami 2027-ben további kapacitásbővítést tehet lehetővé.',
+        category: 'Gazdaság',
+        region: 'Európa',
+        source: 'Deutsche Welle',
+        sourceCountry: 'Németország',
+        originalLang: 'Német',
+        publishedAt: '2026. dec. 25. • 16:40',
+        url: 'https://www.dw.com'
+      },
+      {
+        id: 'n8',
+        title: 'A James Webb űrtávcső eddig nem látott részletességű légköri jeleket rögzített egy távoli exobolygón',
+        summary: 'A csillagászok vízgőzre és metánra utaló színképvonalakat elemeznek egy 120 fényévre lévő rendszerben.',
+        fullText: 'A The Guardian tudományos rovata szerint a legújabb infravörös megfigyelések segíthetnek pontosítani a bolygókeletkezési modelleket. Bár a kutatók hangsúlyozták, hogy a felfedezés önmagában nem jelent életre utaló bizonyítékot, a mérési pontosság hatalmas előrelépést jelent az olyan kőzetbolygók vizsgálatában, amelyek a csillaguk lakható zónájában keringenek.',
+        category: 'Tudomány',
+        region: 'Globális',
+        source: 'The Guardian',
+        sourceCountry: 'Egyesült Királyság',
+        originalLang: 'Angol',
+        publishedAt: '2026. dec. 25. • 14:55',
+        url: 'https://www.theguardian.com/science'
+      },
+      {
+        id: 'n9',
+        title: 'Erős téli viharrendszer halad át Észak-Amerika keleti partvidéke felé',
+        summary: 'A meteorológusok havazásra és erős széllökésekre figyelmeztetnek a hétvégi utazási csúcs idején.',
+        fullText: 'A Weather.com riasztása szerint a Nagy-tavak térségéből érkező ciklon komoly közlekedési fennakadásokat okozhat a keleti nagyvárosok repülőterein. A hatóságok fokozott készültséget rendeltek el a sószóró és hókotró flották számára, valamint arra kérik az utazókat, hogy indulás előtt ellenőrizzék a járataik státuszát.',
+        category: 'Időjárás',
+        region: 'Észak-Amerika',
+        source: 'Weather.com',
+        sourceCountry: 'Egyesült Államok / Globális',
+        originalLang: 'Angol',
+        publishedAt: '2026. dec. 26. • 04:10',
+        url: 'https://weather.com'
+      }
+    ];
+
+    // Extra szimulált hír a "Frissítés" gombhoz
+    const EXTRA_REFRESH_NEWS = [
+      {
+        id: 'n10',
+        title: 'Új nemzetközi kiberbiztonsági szabványról egyeztetnek a pénzintézetek 2027-re',
+        summary: 'A központi bankok gyorsabb riasztási láncot és szigorúbb hitelesítést szeretnének az azonnali utalások védelmében.',
+        fullText: 'A Reuters friss jelentése szerint a globális pénzügyi szektor képviselői egy közös, valós idejű fenyegetésmegosztó platform beindítását készítik elő. A cél az, hogy a határokon átnyúló kibertámadásokat percek alatt észleljék és blokkolják, minimalizálva a fogyasztói károkat.',
+        category: 'Gazdaság',
+        region: 'Globális',
+        source: 'Reuters',
+        sourceCountry: 'Nemzetközi',
+        originalLang: 'Angol',
+        publishedAt: 'Épp most (frissítve)',
+        url: 'https://www.reuters.com'
+      }
+    ];
+
+    // Alkalmazás állapota
+    let newsItems = [...INITIAL_NEWS];
+    let activeCategory = 'all';
+    let activeRegion = 'all';
+    let searchQuery = '';
+    let showSavedOnly = false;
+    let savedIds = loadSavedIds();
+
+    function loadSavedIds() {
+      try {
+        const raw = localStorage.getItem('hiteleshir_saved_ids');
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function persistSavedIds() {
+      try {
+        localStorage.setItem('hiteleshir_saved_ids', JSON.stringify(savedIds));
+      } catch {
+        // localStorage korlátozás esetén csendben kezeljük
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toastText');
+      toastText.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    // Dátum megjelenítése magyarul
+    function renderDate() {
+      const now = new Date();
+      const opts = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+      const text = now.toLocaleDateString('hu-HU', opts);
+      document.getElementById('currentDateText').textContent = text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    // Időjárás sáv renderelése
+    function renderWeather() {
+      const container = document.getElementById('weatherTicker');
+      container.innerHTML = WEATHER_CITIES.map(w => `
+        <div class="flex items-center gap-1.5 whitespace-nowrap">
+          <span>${w.icon}</span>
+          <span class="font-semibold text-slate-800 dark:text-slate-100">${w.city}</span>
+          <span class="font-bold text-blue-600 dark:text-blue-400">${w.temp}</span>
+          <span class="text-slate-400 hidden sm:inline">(${w.cond})</span>
+        </div>
+      `).join('');
+    }
+
+    // Kategóriafülek renderelése
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const isActive = activeCategory === cat.id;
+        return `
+          <button
+            data-cat="${cat.id}"
+            class="cat-tab px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${
+              isActive
+                ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800'
+            }"
+          >
+            ${cat.label}
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.cat-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activeCategory = btn.dataset.cat;
+          renderCategoryTabs();
+          renderNews();
+        });
+      });
+    }
+
+    function updateSavedBadge() {
+      const badge = document.getElementById('savedCountBadge');
+      if (savedIds.length > 0) {
+        badge.textContent = savedIds.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function toggleSave(id) {
+      if (savedIds.includes(id)) {
+        savedIds = savedIds.filter(item => item !== id);
+        showToast('Eltávolítva a mentett hírek közül.');
+      } else {
+        savedIds.push(id);
+        showToast('Elmentve a könyvjelzők közé.');
+      }
+      persistSavedIds();
+      updateSavedBadge();
+      renderNews();
+    }
+
+    // Hírkártyák szűrése és megjelenítése
+    function renderNews() {
+      const grid = document.getElementById('newsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const savedBanner = document.getElementById('savedBanner');
+
+      if (showSavedOnly) {
+        savedBanner.classList.remove('hidden');
+        savedBanner.classList.add('flex');
+      } else {
+        savedBanner.classList.add('hidden');
+        savedBanner.classList.remove('flex');
+      }
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = newsItems.filter(item => {
+        if (showSavedOnly && !savedIds.includes(item.id)) return false;
+        if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+        if (activeRegion !== 'all' && item.region !== activeRegion) return false;
+        if (q) {
+          const hay = `${item.title} ${item.summary} ${item.source} ${item.category} ${item.region}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(item => {
+        const catMeta = CATEGORIES.find(c => c.id === item.category) || CATEGORIES[0];
+        const isSaved = savedIds.includes(item.id);
+        return `
+          <article class="animate-fade-in flex flex-col justify-between bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 transition">
+            <div class="space-y-3">
+              <!-- Felső sor: Kategória + Régió + Könyvjelző -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${catMeta.badgeClass}">
+                    ${item.category}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    ${item.region}
+                  </span>
+                </div>
+                <button
+                  data-save-id="${item.id}"
+                  title="${isSaved ? 'Törlés a mentettek közül' : 'Mentés könyvjelzőként'}"
+                  class="save-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition ${isSaved ? 'text-amber-500' : 'text-slate-400'}"
+                >
+                  <svg class="w-4 h-4" fill="${isSaved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Hitelességi jelvény -->
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/70 px-2.5 py-1 rounded-lg">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                </svg>
+                <span>Ellenőrzött forrás: ${item.source}</span>
+              </div>
+
+              <!-- Magyar cím és rövid összefoglaló -->
+              <h3 class="text-base font-bold leading-snug text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition read-more-trigger" data-id="${item.id}">
+                ${item.title}
+              </h3>
+              <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-3">
+                ${item.summary}
+              </p>
+            </div>
+
+            <!-- Alsó sor: Idő + Eredeti nyelv + Gombok -->
+            <div class="mt-5 pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-3">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>${item.publishedAt}</span>
+                <span>Eredeti: ${item.originalLang}</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  data-id="${item.id}"
+                  class="read-more-trigger flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition text-center"
+                >
+                  Részletek (HU)
+                </button>
+                <a
+                  href="${item.url}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition inline-flex items-center gap-1"
+                >
+                  Forrás
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Eseménykezelők a kártyákon
+      grid.querySelectorAll('.save-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleSave(btn.dataset.saveId);
+        });
+      });
+
+      grid.querySelectorAll('.read-more-trigger').forEach(el => {
+        el.addEventListener('click', () => openArticleModal(el.dataset.id));
+      });
+    }
+
+    // Részletes cikk modal megnyitása
+    function openArticleModal(id) {
+      const item = newsItems.find(n => n.id === id);
+      if (!item) return;
+
+      const catMeta = CATEGORIES.find(c => c.id === item.category) || CATEGORIES[0];
+      const isSaved = savedIds.includes(item.id);
+
+      const content = document.getElementById('articleModalContent');
+      content.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2 pr-8">
+          <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${catMeta.badgeClass}">${item.category}</span>
+          <span class="px-2.5 py-0.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${item.region}</span>
+          <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            ✓ Hiteles forrás: ${item.source} (${item.sourceCountry})
+          </span>
+        </div>
+
+        <h2 class="text-xl sm:text-2xl font-extrabold leading-tight text-slate-900 dark:text-slate-100">
+          ${item.title}
+        </h2>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <span>Publikálva: ${item.publishedAt}</span>
+          <span>Eredeti nyelv: ${item.originalLang} (magyarra fordítva)</span>
+        </div>
+
+        <p class="text-sm sm:text-base font-medium text-slate-800 dark:text-slate-200 leading-relaxed">
+          ${item.summary}
+        </p>
+
+        <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+          ${item.fullText}
+        </p>
+
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <button id="modalSaveBtn" class="px-4 py-2.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition flex items-center justify-center gap-1.5">
+            <span>${isSaved ? '★ Mentve a könyvjelzők közé' : '☆ Mentés későbbre'}</span>
+          </button>
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer"
+            class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+            Eredeti cikk megnyitása (${item.source})
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
+      `;
+
+      document.getElementById('modalSaveBtn').addEventListener('click', () => {
+        toggleSave(item.id);
+        openArticleModal(item.id);
+      });
+
+      document.getElementById('articleModal').classList.remove('hidden');
+    }
+
+    // Eseménykezelők bekötése
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderNews();
+    });
+
+    document.getElementById('regionSelect').addEventListener('change', (e) => {
+      activeRegion = e.target.value;
+      renderNews();
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      activeCategory = 'all';
+      activeRegion = 'all';
+      searchQuery = '';
+      showSavedOnly = false;
+      document.getElementById('searchInput').value = '';
+      document.getElementById('regionSelect').value = 'all';
+      renderCategoryTabs();
+      renderNews();
+    });
+
+    document.getElementById('savedToggleBtn').addEventListener('click', () => {
+      showSavedOnly = !showSavedOnly;
+      renderNews();
+    });
+
+    document.getElementById('exitSavedBtn').addEventListener('click', () => {
+      showSavedOnly = false;
+      renderNews();
+    });
+
+    // Téma váltás (localStorage mentéssel)
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      try {
+        localStorage.setItem('hiteleshir_theme', isDark ? 'dark' : 'light');
+      } catch {}
+    });
+
+    // Frissítés gomb (RSS/API szimuláció)
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      const icon = document.getElementById('refreshIcon');
+      icon.classList.add('animate-spin');
+
+      setTimeout(() => {
+        icon.classList.remove('animate-spin');
+        const extra = EXTRA_REFRESH_NEWS[0];
+        if (!newsItems.some(n => n.id === extra.id)) {
+          newsItems.unshift(extra);
+          showToast('1 új ellenőrzött hír érkezett (Reuters).');
+        } else {
+          showToast('Minden hiteles forrás naprakész.');
+        }
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('lastUpdatedText').textContent = `Utolsó frissítés: ma, ${hh}:${mm}`;
+        renderNews();
+      }, 750);
+    });
+
+    // Modálok zárása
+    const articleModal = document.getElementById('articleModal');
+    document.getElementById('closeArticleModal').addEventListener('click', () => articleModal.classList.add('hidden'));
+    articleModal.addEventListener('click', (e) => {
+      if (e.target === articleModal) articleModal.classList.add('hidden');
+    });
+
+    const infoModal = document.getElementById('infoModal');
+    const openInfo = () => infoModal.classList.remove('hidden');
+    const closeInfo = () => infoModal.classList.add('hidden');
+    document.getElementById('infoBtn').addEventListener('click', openInfo);
+    document.getElementById('footerInfoBtn').addEventListener('click', openInfo);
+    document.getElementById('closeInfoModal').addEventListener('click', closeInfo);
+    document.getElementById('okInfoModal').addEventListener('click', closeInfo);
+    infoModal.addEventListener('click', (e) => {
+      if (e.target === infoModal) closeInfo();
+    });
+
+    // Kezdő téma visszaállítása
+    try {
+      const savedTheme = localStorage.getItem('hiteleshir_theme');
+      if (savedTheme === 'light') {
+        document.documentElement.classList.remove('dark');
+      }
+    } catch {}
+
+    // Indítás
+    renderDate();
+    renderWeather();
+    renderCategoryTabs();
+    updateSavedBadge();
+    renderNews();
+  </script>
+</body>
+</html>
